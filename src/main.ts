@@ -2,6 +2,7 @@ import {Editor, Plugin} from 'obsidian';
 import CopyVerseModal from 'src/modals/copy-verse-modal';
 import LinkVerseModal, {LinkType} from './modals/link-verse-modal';
 import {SettingsTab} from './settings';
+import {layOutInsertion} from './logic/insertion';
 
 export interface PluginSettings {
     // COPY
@@ -145,11 +146,9 @@ function replaceSelectionOrInsertAtCursor(str: string, editor: Editor) {
 	// Capture the insertion point before the edit: start of the selection if
 	// there is one, otherwise the current cursor position.
 	const insertionPoint = editor.getCursor("from");
-	// Append a trailing newline so the cursor lands on a clean line *below* the inserted block.
-	// For the Copy-verse callout (every line "> "-prefixed) this empty, non-"> " line also breaks
-	// out of the blockquote, so the user can type a normal paragraph without pressing Enter to
-	// escape the quote. The Link insert gets the same fresh-line-below behavior for consistency.
-	const text = `${str}\n`;
+	// The line breaks after the inserted text depend on where it goes: see layOutInsertion.
+	const textBefore = editor.getLine(insertionPoint.line).slice(0, insertionPoint.ch);
+	const text = layOutInsertion(str, textBefore);
 	// Replace the current selection with str (or insert at cursor if nothing
 	// is selected). This deletes any selected text first.
 	editor.replaceSelection(text);
